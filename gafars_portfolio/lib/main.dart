@@ -28,7 +28,7 @@ class MyApp extends StatelessWidget {
       valueListenable: ThemeController.themeMode,
       builder: (context, mode, _) {
         return MaterialApp(
-          title: 'Gafars Portfolio',
+          title: 'Gafars Technologies | Products by Gafar Temitayo Razak',
           debugShowCheckedModeBanner: false,
           theme: AppTheme.light(),
           darkTheme: AppTheme.dark(),

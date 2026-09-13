@@ -4,262 +4,138 @@ import '../../../data/api/models/site_profile.dart';
 import '../../../data/api/profile_repository.dart';
 import 'app_avatar.dart';
 
-class HomeDrawer extends StatelessWidget {
+class HomeDrawer extends StatefulWidget {
   const HomeDrawer({super.key});
+
+  @override
+  State<HomeDrawer> createState() => _HomeDrawerState();
+}
+
+class _HomeDrawerState extends State<HomeDrawer> {
+  late final Future<SiteProfile?> _profile = ProfileRepository().fetchProfile();
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final textTheme = theme.textTheme;
-    final repo = ProfileRepository();
-
+    final colors = theme.colorScheme;
+    final current = ModalRoute.of(context)?.settings.name;
     return Drawer(
-      child: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              colorScheme.surface,
-              colorScheme.primaryContainer.withValues(alpha: 0.35),
-              colorScheme.surface,
-            ],
-          ),
-        ),
-        child: SafeArea(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(18, 18, 18, 14),
-                child: FutureBuilder<SiteProfile?>(
-                  future: repo.fetchProfile(),
-                  builder: (context, snapshot) {
-                    if (snapshot.connectionState != ConnectionState.done) {
-                      return const SizedBox(
-                        height: 92,
-                        child: Center(child: CircularProgressIndicator()),
-                      );
-                    }
-
-                    final profile = snapshot.data;
-                    if (snapshot.hasError || profile == null) {
-                      return _fallbackHeader(textTheme, colorScheme);
-                    }
-
-                    final firstName = _valueOr(profile.firstName, 'Razak');
-                    final lastName = _valueOr(profile.lastName, 'Gafar');
-                    final avatarUrl = profile.avatarUrl?.trim();
-                    final fullName = profile.fullName.trim().isNotEmpty
-                        ? profile.fullName.trim()
-                        : '$firstName $lastName';
-
-                    return Container(
-                      padding: const EdgeInsets.all(18),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(26),
-                        gradient: LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [colorScheme.primary, colorScheme.secondary],
+      width: MediaQuery.sizeOf(context).width < 420 ? 280 : 304,
+      shape: const RoundedRectangleBorder(),
+      child: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
+              child: FutureBuilder<SiteProfile?>(
+                future: _profile,
+                builder: (context, snapshot) {
+                  final profile = snapshot.data;
+                  final name = profile?.fullName.trim().isNotEmpty == true
+                      ? profile!.fullName.trim()
+                      : 'Gafars Technologies';
+                  return Row(
+                    children: [
+                      AppAvatar(
+                        avatarUrl: profile?.avatarUrl,
+                        fullName: name,
+                        email: profile?.email,
+                        size: 44,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.titleMedium,
+                            ),
+                            Text(
+                              'Product engineering',
+                              style: theme.textTheme.bodySmall,
+                            ),
+                          ],
                         ),
                       ),
-                      child: Row(
-                        children: [
-                          AppAvatar(
-                            avatarUrl: avatarUrl,
-                            fullName: fullName,
-                            email: profile.email,
-                            size: 60,
-                          ),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  fullName,
-                                  style: textTheme.titleMedium?.copyWith(
-                                    color: colorScheme.onPrimary,
-                                  ),
-                                ),
-                                const SizedBox(height: 6),
-                                Text(
-                                  'Open for product-focused roles',
-                                  style: textTheme.bodySmall?.copyWith(
-                                    color: colorScheme.onPrimary.withValues(
-                                      alpha: 0.82,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                InkWell(
-                                  onTap: () {
-                                    Navigator.of(context).pop();
-                                    Navigator.of(context).pushNamed('/profile');
-                                  },
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Text(
-                                        'View profile',
-                                        style: textTheme.bodySmall?.copyWith(
-                                          color: colorScheme.onPrimary,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 4),
-                                      Icon(
-                                        Icons.north_east_rounded,
-                                        size: 16,
-                                        color: colorScheme.onPrimary,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
+                    ],
+                  );
+                },
+              ),
+            ),
+            Divider(height: 1, color: colors.outlineVariant),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 12,
+                ),
+                children: [
+                  for (final (label, icon, path) in const [
+                    ('Overview', Icons.space_dashboard_outlined, '/'),
+                    ('Profile', Icons.person_outline, '/profile'),
+                    ('Projects', Icons.work_outline, '/projects'),
+                    ('About', Icons.info_outline, '/about'),
+                    ('Contact', Icons.mail_outline, '/contact'),
+                    ('CV / Resume', Icons.article_outlined, '/resume'),
+                  ])
+                    _item(context, label, icon, path, current),
+                  const SizedBox(height: 12),
+                  Divider(color: colors.outlineVariant),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
+                    child: Text(
+                      'MORE',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        letterSpacing: 1.1,
                       ),
-                    );
-                  },
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 18),
-                child: Text(
-                  'Navigate',
-                  style: textTheme.labelLarge?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
+                    ),
                   ),
-                ),
-              ),
-              const SizedBox(height: 6),
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 6,
+                  _item(
+                    context,
+                    'Admin',
+                    Icons.settings_outlined,
+                    '/admin',
+                    current,
                   ),
-                  children: [
-                    _drawerItem(
-                      context,
-                      icon: Icons.space_dashboard_outlined,
-                      label: 'Overview',
-                      routeName: '/',
-                    ),
-                    _drawerItem(
-                      context,
-                      icon: Icons.person_outline,
-                      label: 'Profile',
-                      routeName: '/profile',
-                    ),
-                    _drawerItem(
-                      context,
-                      icon: Icons.work_outline,
-                      label: 'Projects',
-                      routeName: '/projects',
-                    ),
-                    _drawerItem(
-                      context,
-                      icon: Icons.psychology_alt_outlined,
-                      label: 'About me',
-                      routeName: '/about',
-                    ),
-                    _drawerItem(
-                      context,
-                      icon: Icons.mail_outline,
-                      label: 'Contact',
-                      routeName: '/contact',
-                    ),
-                    _drawerItem(
-                      context,
-                      icon: Icons.article_outlined,
-                      label: 'CV / Resume',
-                      routeName: '/resume',
-                    ),
-                    const SizedBox(height: 14),
-                    Divider(
-                      color: colorScheme.outlineVariant.withValues(alpha: 0.7),
-                    ),
-                    _drawerItem(
-                      context,
-                      icon: Icons.settings_outlined,
-                      label: 'Admin',
-                      routeName: '/admin',
-                    ),
-                    _drawerItem(
-                      context,
-                      icon: Icons.help_outline,
-                      label: 'Help',
-                      routeName: '/help',
-                    ),
-                  ],
-                ),
+                  _item(context, 'Help', Icons.help_outline, '/help', current),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
   }
 
-  String _valueOr(String? raw, String fallback) {
-    final value = raw?.trim();
-    if (value == null || value.isEmpty) {
-      return fallback;
-    }
-    return value;
-  }
-
-  Widget _fallbackHeader(TextTheme textTheme, ColorScheme colorScheme) {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: colorScheme.primaryContainer.withValues(alpha: 0.52),
-        borderRadius: BorderRadius.circular(26),
+  Widget _item(
+    BuildContext context,
+    String label,
+    IconData icon,
+    String path,
+    String? current,
+  ) {
+    final colors = Theme.of(context).colorScheme;
+    final active = current == path;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: ListTile(
+        dense: true,
+        minTileHeight: 46,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        selected: active,
+        selectedTileColor: colors.primary.withValues(alpha: 0.09),
+        selectedColor: colors.primary,
+        leading: Icon(icon, size: 21),
+        title: Text(label),
+        onTap: () {
+          Navigator.pop(context);
+          if (!active) Navigator.pushNamed(context, path);
+        },
       ),
-      child: Row(
-        children: [
-          CircleAvatar(
-            radius: 28,
-            backgroundColor: colorScheme.primary,
-            child: Icon(Icons.person, color: colorScheme.onPrimary),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Text('Portfolio navigation', style: textTheme.titleMedium),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _drawerItem(
-    BuildContext context, {
-    required IconData icon,
-    required String label,
-    String? routeName,
-  }) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
-    return ListTile(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      leading: Icon(icon, color: colorScheme.onSurface),
-      title: Text(label, style: theme.textTheme.bodyMedium),
-      trailing: Icon(
-        Icons.chevron_right_rounded,
-        color: colorScheme.onSurfaceVariant,
-      ),
-      onTap: () {
-        Navigator.of(context).pop();
-        if (routeName != null) {
-          Navigator.of(context).pushNamed(routeName);
-        }
-      },
     );
   }
 }

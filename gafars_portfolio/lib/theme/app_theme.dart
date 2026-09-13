@@ -3,15 +3,15 @@ import 'package:google_fonts/google_fonts.dart';
 
 class AppTheme {
   static const Color _ink = Color(0xFF16212A);
-  static const Color _paper = Color(0xFFF5EFE5);
-  static const Color _paperRaised = Color(0xFFFFFBF5);
+  static const Color _paper = Color(0xFFF8F7F3);
+  static const Color _paperRaised = Color(0xFFFFFFFF);
   static const Color _teal = Color(0xFF0B6E69);
   static const Color _mint = Color(0xFFBFE4DE);
   static const Color _copper = Color(0xFFBA6436);
   static const Color _copperSoft = Color(0xFFF2D3BE);
-  static const Color _darkSurface = Color(0xFF101920);
-  static const Color _darkRaised = Color(0xFF17232C);
-  static const Color _darkText = Color(0xFFF5EFE5);
+  static const Color _darkSurface = Color(0xFF111719);
+  static const Color _darkRaised = Color(0xFF1A2224);
+  static const Color _darkText = Color(0xFFF0F2EF);
 
   static ThemeData light() {
     const scheme = ColorScheme(
@@ -34,9 +34,9 @@ class AppTheme {
       onErrorContainer: Color(0xFF410E0B),
       surface: _paper,
       onSurface: _ink,
-      onSurfaceVariant: Color(0xFF566572),
+      onSurfaceVariant: Color(0xFF4D5D60),
       outline: Color(0xFFBCC6D0),
-      outlineVariant: Color(0xFFD7DEE5),
+      outlineVariant: Color(0xFFDCE2DF),
       shadow: Colors.black,
       scrim: Colors.black,
       inverseSurface: Color(0xFF1F2A33),
@@ -55,7 +55,7 @@ class AppTheme {
   static ThemeData dark() {
     const scheme = ColorScheme(
       brightness: Brightness.dark,
-      primary: Color(0xFF66D0C3),
+      primary: Color(0xFF7ACFC3),
       onPrimary: Color(0xFF072D2A),
       primaryContainer: Color(0xFF104440),
       onPrimaryContainer: Color(0xFFD2F3EE),
@@ -73,9 +73,9 @@ class AppTheme {
       onErrorContainer: Color(0xFFF9DEDC),
       surface: _darkSurface,
       onSurface: _darkText,
-      onSurfaceVariant: Color(0xFFB8C4CF),
+      onSurfaceVariant: Color(0xFFBCC7C3),
       outline: Color(0xFF76828C),
-      outlineVariant: Color(0xFF33404A),
+      outlineVariant: Color(0xFF354340),
       shadow: Colors.black,
       scrim: Colors.black,
       inverseSurface: Color(0xFFEAE5DE),
@@ -108,28 +108,28 @@ class AppTheme {
 
     final textTheme = bodyText.copyWith(
       displayLarge: GoogleFonts.spaceGrotesk(
-        fontSize: 68,
+        fontSize: 58,
         fontWeight: FontWeight.w700,
         letterSpacing: -2.6,
         height: 0.94,
         color: scheme.onSurface,
       ),
       displayMedium: GoogleFonts.spaceGrotesk(
-        fontSize: 54,
+        fontSize: 46,
         fontWeight: FontWeight.w700,
         letterSpacing: -2.0,
         height: 0.97,
         color: scheme.onSurface,
       ),
       displaySmall: GoogleFonts.spaceGrotesk(
-        fontSize: 42,
+        fontSize: 38,
         fontWeight: FontWeight.w700,
         letterSpacing: -1.4,
         height: 1.0,
         color: scheme.onSurface,
       ),
       headlineLarge: GoogleFonts.spaceGrotesk(
-        fontSize: 34,
+        fontSize: 31,
         fontWeight: FontWeight.w700,
         letterSpacing: -1.0,
         height: 1.05,
@@ -160,13 +160,13 @@ class AppTheme {
         color: scheme.onSurface,
       ),
       bodyLarge: GoogleFonts.manrope(
-        fontSize: 18,
+        fontSize: 17,
         height: 1.55,
         fontWeight: FontWeight.w500,
         color: scheme.onSurface,
       ),
       bodyMedium: GoogleFonts.manrope(
-        fontSize: 16,
+        fontSize: 15,
         height: 1.55,
         fontWeight: FontWeight.w500,
         color: scheme.onSurface,
@@ -193,7 +193,7 @@ class AppTheme {
         elevation: 0,
         color: raisedSurface,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
       drawerTheme: DrawerThemeData(
         backgroundColor: raisedSurface,
@@ -204,25 +204,23 @@ class AppTheme {
         thickness: 1,
       ),
       chipTheme: base.chipTheme.copyWith(
-        backgroundColor: scheme.primaryContainer.withValues(alpha: 0.55),
+        backgroundColor: raisedSurface,
         selectedColor: scheme.secondaryContainer,
         disabledColor: scheme.surface.withValues(alpha: 0.85),
         labelStyle: textTheme.bodySmall?.copyWith(
           color: scheme.onSurface,
           fontWeight: FontWeight.w700,
         ),
-        side: BorderSide.none,
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+        side: BorderSide(color: scheme.outlineVariant),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: scheme.secondary,
-          foregroundColor: scheme.onSecondary,
-          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(999),
-          ),
+          backgroundColor: scheme.primary,
+          foregroundColor: scheme.onPrimary,
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
           textStyle: textTheme.labelLarge?.copyWith(
             fontWeight: FontWeight.w700,
           ),
@@ -232,10 +230,8 @@ class AppTheme {
         style: OutlinedButton.styleFrom(
           foregroundColor: scheme.onSurface,
           side: BorderSide(color: scheme.outline),
-          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(999),
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
           textStyle: textTheme.labelLarge?.copyWith(
             fontWeight: FontWeight.w700,
           ),
@@ -245,9 +241,7 @@ class AppTheme {
         style: TextButton.styleFrom(
           foregroundColor: scheme.primary,
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(999),
-          ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
           textStyle: textTheme.labelLarge?.copyWith(
             fontWeight: FontWeight.w700,
           ),
@@ -256,10 +250,8 @@ class AppTheme {
       iconButtonTheme: IconButtonThemeData(
         style: IconButton.styleFrom(
           foregroundColor: scheme.onSurface,
-          backgroundColor: scheme.primaryContainer.withValues(alpha: 0.42),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
+          backgroundColor: Colors.transparent,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -270,15 +262,15 @@ class AppTheme {
           vertical: 18,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(10),
           borderSide: BorderSide(color: scheme.outlineVariant),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(10),
           borderSide: BorderSide(color: scheme.outlineVariant),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(10),
           borderSide: BorderSide(color: scheme.primary, width: 1.4),
         ),
         labelStyle: textTheme.bodyMedium?.copyWith(
