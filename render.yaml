@@ -32,3 +32,12 @@ services:
         sync: false
       - key: CORS_ORIGIN
         sync: false
+      # Optional, provision privately before enabling Brevo notifications.
+      - key: EMAIL_PROVIDER
+        sync: false
+      - key: BREVO_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: CONTACT_NOTIFICATION_TO
+        value: razak@gafarstechnologies.com

@@ -91,7 +91,7 @@ class _ContactFormPageState extends State<ContactFormPage> {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Message sent successfully.')),
+        const SnackBar(content: Text('Enquiry received successfully.')),
       );
 
       _formKey.currentState!.reset();

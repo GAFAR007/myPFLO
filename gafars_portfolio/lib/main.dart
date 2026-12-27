@@ -13,6 +13,7 @@ import 'features/home/view/home_page.dart';
 import 'features/projects/view/projects_page.dart';
 import 'features/about/view/about_page.dart';
 import 'features/contact/view/contact_page.dart';
+import 'features/client_details/view/client_details_page.dart';
 import 'features/resume/view/resume_page.dart';
 import 'theme/app_theme.dart';
 import 'theme/theme_controller.dart';
@@ -40,6 +41,7 @@ class MyApp extends StatelessWidget {
             '/projects': (context) => const ProjectsPage(),
             '/about': (context) => const AboutPage(),
             '/contact': (context) => const ContactPage(),
+            ClientDetailsPage.route: (context) => const ClientDetailsPage(),
             '/help': (context) => const ContactPage(), //
             '/resume': (context) => const ResumePage(),
             '/profile': (context) => const ProfilePage(),

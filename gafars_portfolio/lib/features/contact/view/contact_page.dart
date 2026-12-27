@@ -3,16 +3,31 @@ import 'package:flutter/material.dart';
 import '../../../data/api/models/site_profile.dart';
 import '../../../data/api/profile_repository.dart';
 import '../../shell/app_scaffold.dart';
+import '../../client_details/view/client_details_page.dart';
 import '../../shell/public_page_frame.dart';
-import 'contact_form_page.dart';
 
-class ContactPage extends StatelessWidget {
-  const ContactPage({super.key});
+class ContactPage extends StatefulWidget {
+  const ContactPage({super.key, this.profileFuture, this.submitClientDetails});
+
+  final Future<SiteProfile?>? profileFuture;
+  final ClientDetailsSubmit? submitClientDetails;
+
+  @override
+  State<ContactPage> createState() => _ContactPageState();
+}
+
+class _ContactPageState extends State<ContactPage> {
+  bool _messageMode = false;
+  late final _profileFuture =
+      widget.profileFuture ?? ProfileRepository().fetchProfile();
+
+  void _switchMode() {
+    FocusScope.of(context).unfocus();
+    setState(() => _messageMode = !_messageMode);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final repo = ProfileRepository();
-
     return AppScaffold(
       title: 'Contact • Gafars Technologies',
       body: PublicPageFrame(
@@ -21,42 +36,41 @@ class ContactPage extends StatelessWidget {
         description:
             'The best outreach is simple: what you are hiring for, what problem needs solving, and what kind of timeline you are working with.',
         maxWidth: 1080,
-        child: FutureBuilder<SiteProfile?>(
-          future: repo.fetchProfile(),
-          builder: (context, snapshot) {
-            if (snapshot.connectionState != ConnectionState.done) {
-              return const Center(child: CircularProgressIndicator());
-            }
-
-            final profile = snapshot.data;
-
-            return LayoutBuilder(
-              builder: (context, constraints) {
-                final stacked = constraints.maxWidth < 900;
-
-                return Flex(
-                  direction: stacked ? Axis.vertical : Axis.horizontal,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      flex: stacked ? 0 : 4,
-                      child: _ContactInfoPanel(profile: profile),
-                    ),
-                    SizedBox(width: stacked ? 0 : 20, height: stacked ? 20 : 0),
-                    Expanded(
-                      flex: stacked ? 0 : 6,
-                      child: const SurfacePanel(
-                        child: ContactFormPage(
-                          embedded: true,
-                          showBackButton: false,
-                        ),
-                      ),
-                    ),
-                  ],
-                );
-              },
-            );
-          },
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Offstage(
+              offstage: _messageMode,
+              child: ExcludeFocus(
+                excluding: _messageMode,
+                child: ClientDetailsPage(
+                  embedded: true,
+                  submitContact: widget.submitClientDetails,
+                  onSendMessage: _switchMode,
+                ),
+              ),
+            ),
+            Offstage(
+              offstage: !_messageMode,
+              child: ExcludeFocus(
+                excluding: !_messageMode,
+                child: ClientDetailsPage(
+                  embedded: true,
+                  generalMessage: true,
+                  submitContact: widget.submitClientDetails,
+                  onSendMessage: _switchMode,
+                ),
+              ),
+            ),
+            const SizedBox(height: 32),
+            const Divider(),
+            const SizedBox(height: 24),
+            FutureBuilder<SiteProfile?>(
+              future: _profileFuture,
+              builder: (context, snapshot) =>
+                  _ContactInfoPanel(profile: snapshot.data),
+            ),
+          ],
         ),
       ),
     );
@@ -73,7 +87,7 @@ class _ContactInfoPanel extends StatelessWidget {
     final theme = Theme.of(context);
     final textTheme = theme.textTheme;
 
-    final email = _valueOr(profile?.email, 'razakgafar98@outlook.com');
+    final email = _valueOr(profile?.email, 'razak@gafarstechnologies.com');
     final phone = _valueOr(
       profile?.phoneE164 ?? profile?.phone,
       'Not published',

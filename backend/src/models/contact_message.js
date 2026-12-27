@@ -34,6 +34,12 @@ const contactMessageSchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
+    notificationStatus: {
+      type: String,
+      enum: ["pending", "accepted", "failed", "unknown", "not_configured"],
+    },
+    notificationProviderId: String,
+    notificationAttemptedAt: Date,
     legacyCreatedAt: Date,
     legacyUpdatedAt: Date,
   },
