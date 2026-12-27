@@ -11,6 +11,7 @@ import 'features/auth/widgets/auth_gate.dart';
 import 'features/setup/view/setup_page.dart';
 import 'features/home/view/home_page.dart';
 import 'features/projects/view/projects_page.dart';
+import 'features/projects/view/project_showcase_page.dart';
 import 'features/about/view/about_page.dart';
 import 'features/contact/view/contact_page.dart';
 import 'features/client_details/view/client_details_page.dart';
@@ -39,6 +40,10 @@ class MyApp extends StatelessWidget {
           routes: {
             '/': (context) => const HomePage(),
             '/projects': (context) => const ProjectsPage(),
+            ProjectShowcasePage.expressRoute: (_) =>
+                const ProjectShowcasePage(projectName: 'GafExpress'),
+            ProjectShowcasePage.focusRoute: (_) =>
+                const ProjectShowcasePage(projectName: 'Focus Mission'),
             '/about': (context) => const AboutPage(),
             '/contact': (context) => const ContactPage(),
             ClientDetailsPage.route: (context) => const ClientDetailsPage(),

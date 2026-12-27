@@ -5,6 +5,7 @@ import '../../../data/api/models/site_profile.dart';
 import '../../../data/api/profile_repository.dart';
 import '../../../data/api/projects_repository.dart';
 import '../../projects/view/projects_page.dart';
+import '../../projects/view/project_showcase_page.dart';
 import '../../shell/app_scaffold.dart';
 import '../widgets/app_avatar.dart';
 
@@ -29,6 +30,7 @@ class _HomePageState extends State<HomePage> {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     return AppScaffold(
+      showBrandWatermark: true,
       body: Center(
         child: SingleChildScrollView(
           padding: EdgeInsets.fromLTRB(
@@ -214,7 +216,12 @@ class _HomePageState extends State<HomePage> {
                           return Column(
                             children: [
                               for (final project in leading) ...[
-                                ProjectCard(project: project, featured: true),
+                                ProjectCard(
+                                  project: project,
+                                  featured: true,
+                                  onSelected: () =>
+                                      openProjectShowcase(context, project),
+                                ),
                                 const SizedBox(height: 12),
                               ],
                             ],
@@ -229,6 +236,8 @@ class _HomePageState extends State<HomePage> {
                                 child: ProjectCard(
                                   project: leading[i],
                                   featured: true,
+                                  onSelected: () =>
+                                      openProjectShowcase(context, leading[i]),
                                 ),
                               ),
                             ],

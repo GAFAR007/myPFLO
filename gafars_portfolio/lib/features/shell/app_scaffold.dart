@@ -5,10 +5,16 @@ import '../home/widgets/home_drawer.dart';
 import '../home/widgets/menu_button.dart';
 
 class AppScaffold extends StatelessWidget {
-  const AppScaffold({super.key, required this.body, this.title});
+  const AppScaffold({
+    super.key,
+    required this.body,
+    this.title,
+    this.showBrandWatermark = false,
+  });
 
   final Widget body;
   final String? title;
+  final bool showBrandWatermark;
 
   @override
   Widget build(BuildContext context) {
@@ -17,7 +23,8 @@ class AppScaffold extends StatelessWidget {
     final width = MediaQuery.sizeOf(context).width;
     final desktop = width >= 960;
     final route = ModalRoute.of(context)?.settings.name;
-    return Scaffold(
+    final scaffold = Scaffold(
+      backgroundColor: showBrandWatermark ? Colors.transparent : null,
       drawer: const HomeDrawer(),
       appBar: AppBar(
         toolbarHeight: 64,
@@ -27,7 +34,9 @@ class AppScaffold extends StatelessWidget {
           child: MenuButton(),
         ),
         titleSpacing: 8,
-        backgroundColor: theme.scaffoldBackgroundColor,
+        backgroundColor: showBrandWatermark
+            ? Colors.transparent
+            : theme.scaffoldBackgroundColor,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
@@ -67,6 +76,71 @@ class AppScaffold extends StatelessWidget {
         ],
       ),
       body: body,
+    );
+    if (!showBrandWatermark) return scaffold;
+    return ColoredBox(
+      color: theme.scaffoldBackgroundColor,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          IgnorePointer(
+            child: ExcludeSemantics(
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: FractionallySizedBox(
+                  widthFactor: 0.95,
+                  heightFactor: 0.98,
+                  child: FittedBox(
+                    alignment: Alignment.topCenter,
+                    fit: BoxFit.contain,
+                    child: Opacity(
+                      key: const ValueKey('portfolio-watermark-opacity'),
+                      opacity: theme.brightness == Brightness.dark
+                          ? 0.035
+                          : 0.055,
+                      child: ColorFiltered(
+                        // Render the mark, not the opaque cream square around it.
+                        // The source remains unchanged. Luminance becomes opacity;
+                        // the ink follows the existing theme's foreground colour.
+                        colorFilter: ColorFilter.matrix([
+                          0,
+                          0,
+                          0,
+                          0,
+                          colors.onSurface.r * 255,
+                          0,
+                          0,
+                          0,
+                          0,
+                          colors.onSurface.g * 255,
+                          0,
+                          0,
+                          0,
+                          0,
+                          colors.onSurface.b * 255,
+                          -0.266,
+                          -0.894,
+                          -0.09,
+                          0,
+                          275,
+                        ]),
+                        child: Image.asset(
+                          'assets/projects/gaf_tech_watermark.png',
+                          key: const ValueKey('portfolio-brand-watermark'),
+                          width: 512,
+                          height: 512,
+                          fit: BoxFit.fill,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          scaffold,
+        ],
+      ),
     );
   }
 }
