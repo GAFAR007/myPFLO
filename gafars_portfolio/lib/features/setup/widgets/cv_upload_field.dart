@@ -21,6 +21,9 @@ class CvUploadField extends StatelessWidget {
       label: 'CV URL',
       hint: 'Click "Upload" to choose your CV',
       buttonText: 'Upload CV',
+      hostedUrl:
+          'https://gafarstechnologies.com/media/Razak_Gafar_Founder_Technology_CV.pdf',
+      hostedLabel: 'Use website founder CV',
       allowedExtensions: const ['pdf', 'doc', 'docx'],
       onUpload: (bytes, fileName) =>
           storage.uploadCv(bytes: bytes, fileName: fileName),

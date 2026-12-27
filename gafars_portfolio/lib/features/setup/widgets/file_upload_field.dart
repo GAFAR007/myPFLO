@@ -21,6 +21,8 @@ class FileUploadField extends StatefulWidget {
     required this.buttonText,
     required this.allowedExtensions,
     required this.onUpload,
+    this.hostedUrl,
+    this.hostedLabel,
   });
 
   /// Controller that will hold the final public URL.
@@ -40,6 +42,10 @@ class FileUploadField extends StatefulWidget {
 
   /// Function that actually uploads the file and returns a URL.
   final UploadFn onUpload;
+
+  // Only explicitly supplied, owner-hosted public media; private uploads stay unchanged.
+  final String? hostedUrl;
+  final String? hostedLabel;
 
   @override
   State<FileUploadField> createState() => _FileUploadFieldState();
@@ -133,6 +139,27 @@ class _FileUploadFieldState extends State<FileUploadField> {
             ),
           ],
         ),
+        if (widget.hostedUrl != null && widget.hostedLabel != null)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: _uploading
+                  ? null
+                  : () {
+                      widget.controller.text = widget.hostedUrl!;
+                      setState(() => _error = null);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Website file selected. Update profile media to apply.',
+                          ),
+                        ),
+                      );
+                    },
+              icon: const Icon(Icons.link),
+              label: Text(widget.hostedLabel!),
+            ),
+          ),
         if (_error != null) ...[
           const SizedBox(height: 4),
           Text(

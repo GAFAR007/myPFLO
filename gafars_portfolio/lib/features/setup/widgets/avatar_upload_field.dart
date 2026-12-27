@@ -21,6 +21,9 @@ class AvatarUploadField extends StatelessWidget {
       label: 'Avatar URL',
       hint: 'Click "Upload" to choose an image',
       buttonText: 'Upload profile image',
+      hostedUrl:
+          'https://gafarstechnologies.com/icons/logo-512.png?v=gaftech-20261225',
+      hostedLabel: 'Use website logo',
       allowedExtensions: const ['png', 'jpg', 'jpeg', 'webp'],
       onUpload: (bytes, fileName) =>
           storage.uploadAvatar(bytes: bytes, fileName: fileName),
