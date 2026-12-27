@@ -127,3 +127,13 @@ test("rate limit prevents repeated form abuse even with forged forwarding header
   assert.equal(f.saved.length, 5);
   assert.equal(f.requests.length, 5);
 });
+
+test("fresh contacts omit legacy migration ID; migrated contacts retain their IDs", () => {
+  const ContactMessage = require("../src/models/contact_message");
+  const first = new ContactMessage(base).toObject();
+  const second = new ContactMessage({ ...base, message: "Second enquiry" }).toObject();
+  assert.equal(Object.hasOwn(first, "legacySupabaseId"), false);
+  assert.equal(Object.hasOwn(second, "legacySupabaseId"), false);
+  const legacy = new ContactMessage({ ...base, legacySupabaseId: "legacy-fixture-id" }).toObject();
+  assert.equal(legacy.legacySupabaseId, "legacy-fixture-id");
+});

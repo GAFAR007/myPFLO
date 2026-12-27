@@ -4,7 +4,7 @@ const contactMessageSchema = new mongoose.Schema(
   {
     legacySupabaseId: {
       type: String,
-      default: null,
+      // Legacy-only ID: omit on new enquiries so the sparse unique index skips it.
       sparse: true,
       unique: true,
     },
