@@ -137,3 +137,17 @@ test("fresh contacts omit legacy migration ID; migrated contacts retain their ID
   const legacy = new ContactMessage({ ...base, legacySupabaseId: "legacy-fixture-id" }).toObject();
   assert.equal(legacy.legacySupabaseId, "legacy-fixture-id");
 });
+
+test("generic repeatable business activities survive storage and notification with original enquiry semantics", async () => {
+  const f = fixture(async () => ({ ok: true, json: async () => ({ messageId: "fixture-id" }) }));
+  const activities = Array.from({ length: 8 }, (_, i) => `${i + 1}. Activity ${i + 1}: ${"x".repeat(575)}`).join("\n");
+  const message = `Website project questionnaire\n\nRegistered business name / trading name: Example Company\n\nBusiness activities and services: ${activities}\n\nPreferred website language(s): English`;
+  const r = await request(f.app).post("/api/contact").send({ ...base, subject: "Website project questionnaire", message });
+  assert.equal(r.status, 201);
+  assert.equal(f.saved.length, 1);
+  assert.equal(f.saved[0].message, message);
+  assert.equal(f.requests.length, 1);
+  const notification = JSON.parse(f.requests[0].options.body);
+  assert.ok(notification.textContent.includes(activities));
+  assert.deepEqual(notification.to, [{ email: config.CONTACT_NOTIFICATION_TO }]);
+});

@@ -18,6 +18,10 @@ The route returns HTTP 201 after saving, with `notificationStatus`:
 
 The saved contact records the latest notification outcome and provider message ID (when available). A pending status means that the outcome was not persisted. Do not blindly resubmit or retry an unknown outcome: first consult provider delivery logs and the original saved contact reference. If mail fails or status persistence fails, the user still receives confirmation that the enquiry was saved, rather than a misleading retry prompt.
 
+A submission with the exact subject and heading `Website project questionnaire` also receives one private, server-generated PDF attachment. The PDF is built from the saved normalized contact record (including its reference and received date), grouped into contact/business, services/operations and website/brand details. The original submitted text remains in the plain email as well. The PDF is never published, uploaded to a public URL or constructed from a visitor-supplied file; it is generated in memory, limited to 1 MiB and sent as Brevo's base64 attachment. If rendering fails, the saved contact remains available, email status is `failed`, and the service does not automatically resend. Ordinary general enquiries retain the existing no-attachment email.
+
+The pinned PDFKit and fontkit packages and bundled licensed Roboto fonts are installed by the normal `npm ci` build. Common Latin, Greek and Cyrillic glyphs are embedded; any unsupported character is represented by its Unicode code point in the PDF while the exact original text stays in the email. Tests can also decode the actual PDF with Poppler's `pdftotext` when installed locally.
+
 Rate limits are bounded per process over ten-minute windows (5 per normalized sender email, 30 per direct peer IP, 100 global). Direct peer IP is intentional; untrusted forwarded headers are ignored. This is a small public portfolio baseline, not a distributed anti-abuse service. If traffic grows, introduce a trusted edge limiter without permitting arbitrary forwarded IP headers.
 
 Run in `backend`:

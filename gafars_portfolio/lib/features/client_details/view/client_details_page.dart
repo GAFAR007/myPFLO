@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../../data/api/contact_repository.dart';
 import '../../shell/app_scaffold.dart';
 import '../../shell/public_page_frame.dart';
+import 'international_phone_formatter.dart';
 
 typedef ClientDetailsSubmit =
     Future<void> Function({
@@ -45,8 +46,7 @@ class _ClientDetailsPageState extends State<ClientDetailsPage> {
     'Business registration and address',
     'Email address',
     'Phone number',
-    'Cleaning services',
-    'Logistics services',
+    'Business activities and services',
     'Areas and opening hours',
     'Company and language',
     'Website and brand',
@@ -62,8 +62,7 @@ class _ClientDetailsPageState extends State<ClientDetailsPage> {
     'address': 'Business address',
     'phone': 'Business phone',
     'email': 'Email address',
-    'cleaning': 'Cleaning services',
-    'logistics': 'Logistics services',
+    'activities': 'Business activities and services',
     'areas': 'Areas served',
     'hours': 'Operating hours',
     'description': 'Company description',
@@ -96,24 +95,57 @@ class _ClientDetailsPageState extends State<ClientDetailsPage> {
   final _wizardTopKey = GlobalKey();
   final _scrollController = ScrollController();
   late final _answers = <String, TextEditingController>{
-    for (final key in _labels.keys) key: TextEditingController(),
+    for (final key in _labels.keys.where(
+      (key) => key != 'activities' && key != 'hours',
+    ))
+      key: TextEditingController(),
   };
 
+  static const _maxActivities = 8;
+  int _nextActivityId = 1;
+  final _activities = <_ActivityEntry>[_ActivityEntry(0)];
+
+  static const _dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  final _hours = <_HoursGroup>[_HoursGroup(0)];
+  int _nextHoursId = 1;
+  String? _hoursError;
+
   int _step = 0;
+  bool _projectStarted = false;
   bool _busy = false;
   bool _accepted = false;
   String? _error;
+
+  bool get _showModeChoice =>
+      widget.onSendMessage != null &&
+      (widget.generalMessage || (!_projectStarted && _step == 0 && !_accepted));
+
+  void _markProjectStarted(String value) {
+    if (!widget.generalMessage && !_projectStarted && value.trim().isNotEmpty) {
+      setState(() => _projectStarted = true);
+    }
+  }
 
   @override
   void dispose() {
     for (final controller in _answers.values) {
       controller.dispose();
     }
+    for (final entry in _activities) {
+      entry.controller.dispose();
+    }
     _scrollController.dispose();
     super.dispose();
   }
 
   String _value(String key) {
+    if (key == 'hours') return _hoursValue;
+    if (key == 'activities') {
+      final values = _activityValues;
+      return [
+        for (var i = 0; i < values.length; i++) '${i + 1}. ${values[i]}',
+      ].join('\n');
+    }
     final value = _answers[key]!.text.trim();
     if (key == 'phone') return _normalizedPhone(value);
     return value;
@@ -150,6 +182,7 @@ class _ClientDetailsPageState extends State<ClientDetailsPage> {
     setState(() {
       _step = step;
       _error = null;
+      _hoursError = null;
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -163,6 +196,8 @@ class _ClientDetailsPageState extends State<ClientDetailsPage> {
 
   void _next() {
     if (_busy || !_formKey.currentState!.validate()) return;
+    if (!widget.generalMessage && _step == 6 && !_validateHours()) return;
+    if (!widget.generalMessage) _projectStarted = true;
     _changeStep(_step + 1);
   }
 
@@ -263,10 +298,14 @@ class _ClientDetailsPageState extends State<ClientDetailsPage> {
       child: TextFormField(
         key: ValueKey('client-$key'),
         controller: _answers[key],
+        onChanged: _markProjectStarted,
         enabled: !_busy,
         maxLength: maxLength,
         minLines: lines,
         maxLines: lines == 1 ? 1 : lines + 2,
+        inputFormatters: key == 'phone'
+            ? const [InternationalPhoneFormatter()]
+            : null,
         keyboardType:
             keyboard ??
             (lines > 1 ? TextInputType.multiline : TextInputType.text),
@@ -341,24 +380,8 @@ class _ClientDetailsPageState extends State<ClientDetailsPage> {
           ),
         ];
       case 5:
-        return [
-          _field(
-            'cleaning',
-            maxLength: 800,
-            lines: 4,
-            hint: 'Describe each cleaning service you offer.',
-          ),
-        ];
+        return _activityFields();
       case 6:
-        return [
-          _field(
-            'logistics',
-            maxLength: 800,
-            lines: 4,
-            hint: 'Describe each logistics or delivery service you offer.',
-          ),
-        ];
-      case 7:
         return [
           _field(
             'areas',
@@ -366,14 +389,9 @@ class _ClientDetailsPageState extends State<ClientDetailsPage> {
             lines: 2,
             hint: 'Cities, districts or countries you cover.',
           ),
-          _field(
-            'hours',
-            maxLength: 250,
-            lines: 2,
-            hint: 'Days, opening times or by appointment.',
-          ),
+          ..._hoursFields(),
         ];
-      case 8:
+      case 7:
         return [
           _field(
             'description',
@@ -387,7 +405,7 @@ class _ClientDetailsPageState extends State<ClientDetailsPage> {
             hint: 'For example, German, English or both.',
           ),
         ];
-      case 9:
+      case 8:
         return [
           _field(
             'domain',
@@ -402,7 +420,7 @@ class _ClientDetailsPageState extends State<ClientDetailsPage> {
             hint: 'Colours, style, examples or existing brand guidelines.',
           ),
         ];
-      case 10:
+      case 9:
         return [
           _field(
             'media',
@@ -416,6 +434,317 @@ class _ClientDetailsPageState extends State<ClientDetailsPage> {
         return _reviewFields();
     }
   }
+
+  List<Widget> _activityFields() => [
+    Text(
+      'List the activities or services your business offers. Add another if needed, or leave this step blank.',
+      style: Theme.of(context).textTheme.bodyMedium,
+    ),
+    const SizedBox(height: 14),
+    for (var index = 0; index < _activities.length; index++)
+      Padding(
+        key: ValueKey('client-activity-row-${_activities[index].id}'),
+        padding: const EdgeInsets.only(bottom: 14),
+        child: TextFormField(
+          key: ValueKey('client-activity-${_activities[index].id}'),
+          controller: _activities[index].controller,
+          enabled: !_busy,
+          maxLength: 600,
+          minLines: 2,
+          maxLines: 4,
+          keyboardType: TextInputType.multiline,
+          textInputAction: TextInputAction.newline,
+          decoration: InputDecoration(
+            labelText: 'Activity or service ${index + 1} (optional)',
+            hintText: 'Describe what your business offers.',
+            alignLabelWithHint: true,
+            counterText: '',
+            suffixIcon: _activities.length > 1
+                ? IconButton(
+                    tooltip: 'Remove activity ${index + 1}',
+                    onPressed: _busy
+                        ? null
+                        : () => _removeActivity(_activities[index]),
+                    icon: const Icon(Icons.close),
+                  )
+                : null,
+          ),
+        ),
+      ),
+    Align(
+      alignment: Alignment.centerLeft,
+      child: OutlinedButton.icon(
+        key: const ValueKey('client-add-activity'),
+        onPressed: _busy || _activities.length >= _maxActivities
+            ? null
+            : () {
+                FocusScope.of(context).unfocus();
+                setState(
+                  () => _activities.add(_ActivityEntry(_nextActivityId++)),
+                );
+              },
+        icon: const Icon(Icons.add),
+        label: const Text('Add activity or service'),
+      ),
+    ),
+    if (_activities.length >= _maxActivities)
+      Text(
+        'You can add up to $_maxActivities activities.',
+        style: Theme.of(context).textTheme.bodySmall,
+      ),
+    const SizedBox(height: 8),
+  ];
+
+  void _removeActivity(_ActivityEntry entry) {
+    if (_busy || _activities.length <= 1) return;
+    FocusScope.of(context).unfocus();
+    setState(() => _activities.remove(entry));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      entry.controller.dispose();
+    });
+  }
+
+  static String _timeText(TimeOfDay time) =>
+      '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
+
+  static int _minutes(TimeOfDay time) => time.hour * 60 + time.minute;
+
+  String _dayText(Set<int> days) {
+    final sorted = days.toList()..sort();
+    final result = <String>[];
+    for (var index = 0; index < sorted.length; index++) {
+      final first = sorted[index];
+      var last = first;
+      while (index + 1 < sorted.length && sorted[index + 1] == last + 1) {
+        last = sorted[++index];
+      }
+      result.add(
+        first == last
+            ? _dayNames[first]
+            : '${_dayNames[first]}–${_dayNames[last]}',
+      );
+    }
+    return result.join(', ');
+  }
+
+  String get _hoursValue => [
+    for (final group in _hours.where((group) => group.days.isNotEmpty))
+      '${_dayText(group.days)}: ${switch (group.mode) {
+        _HoursMode.closed => 'Closed',
+        _HoursMode.alwaysOpen => 'Open 24 hours',
+        _HoursMode.times => group.opens == null || group.closes == null ? 'Not provided' : '${_timeText(group.opens!)}–${_timeText(group.closes!)}${_minutes(group.closes!) < _minutes(group.opens!) ? ' (next day)' : ''}',
+      }}',
+  ].join('\n');
+
+  bool _validateHours() {
+    String? error;
+    final used = <int>{};
+    for (final group in _hours) {
+      final touched =
+          group.days.isNotEmpty ||
+          group.opens != null ||
+          group.closes != null ||
+          group.mode != _HoursMode.times;
+      if (!touched) continue;
+      if (group.days.isEmpty) {
+        error = 'Select at least one day for each hours group.';
+        break;
+      }
+      if (group.days.any(used.contains)) {
+        error = 'Choose each day in only one hours group.';
+        break;
+      }
+      used.addAll(group.days);
+      if (group.mode == _HoursMode.times) {
+        if (group.opens == null || group.closes == null) {
+          error =
+              'Choose both opening and closing times, or select Open 24 hours or Closed.';
+          break;
+        }
+        if (_minutes(group.opens!) == _minutes(group.closes!)) {
+          error =
+              'Opening and closing times must differ. For all-day hours choose Open 24 hours.';
+          break;
+        }
+      }
+    }
+    setState(() => _hoursError = error);
+    return error == null;
+  }
+
+  void _updateHours(VoidCallback change) {
+    setState(() {
+      change();
+      _hoursError = null;
+    });
+  }
+
+  Future<void> _pickHours(_HoursGroup group, {required bool opening}) async {
+    if (_busy) return;
+    FocusScope.of(context).unfocus();
+    final selected = await showTimePicker(
+      context: context,
+      initialTime:
+          (opening ? group.opens : group.closes) ??
+          TimeOfDay(hour: opening ? 9 : 17, minute: 0),
+      initialEntryMode: TimePickerEntryMode.dial,
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+        child: child!,
+      ),
+    );
+    if (!mounted || selected == null || !_hours.contains(group)) return;
+    _updateHours(() {
+      if (opening) {
+        group.opens = selected;
+      } else {
+        group.closes = selected;
+      }
+    });
+  }
+
+  List<Widget> _hoursFields() => [
+    Text(
+      'Operating hours (optional)',
+      style: Theme.of(context).textTheme.titleMedium,
+    ),
+    const SizedBox(height: 6),
+    Text(
+      'Select days and hours. Add another group if your hours differ, or leave blank.',
+      style: Theme.of(context).textTheme.bodySmall,
+    ),
+    const SizedBox(height: 12),
+    for (final group in _hours) ...[
+      if (_hours.length > 1)
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Hours group ${_hours.indexOf(group) + 1}',
+                style: Theme.of(context).textTheme.labelLarge,
+              ),
+            ),
+            IconButton(
+              tooltip: 'Remove hours group ${_hours.indexOf(group) + 1}',
+              onPressed: _busy
+                  ? null
+                  : () => _updateHours(() => _hours.remove(group)),
+              icon: const Icon(Icons.close),
+            ),
+          ],
+        ),
+      Wrap(
+        spacing: 6,
+        runSpacing: 4,
+        children: [
+          for (var day = 0; day < _dayNames.length; day++)
+            FilterChip(
+              key: ValueKey('hours-day-${group.id}-$day'),
+              label: Text(_dayNames[day]),
+              selected: group.days.contains(day),
+              onSelected:
+                  _busy ||
+                      _hours.any(
+                        (other) => other != group && other.days.contains(day),
+                      )
+                  ? null
+                  : (selected) => _updateHours(() {
+                      if (selected) {
+                        group.days.add(day);
+                      } else {
+                        group.days.remove(day);
+                      }
+                    }),
+            ),
+        ],
+      ),
+      const SizedBox(height: 10),
+      DropdownButtonFormField<_HoursMode>(
+        key: ValueKey('hours-mode-${group.id}'),
+        initialValue: group.mode,
+        isExpanded: true,
+        decoration: const InputDecoration(labelText: 'Opening arrangement'),
+        items: const [
+          DropdownMenuItem(
+            value: _HoursMode.times,
+            child: Text('Opening and closing times'),
+          ),
+          DropdownMenuItem(
+            value: _HoursMode.alwaysOpen,
+            child: Text('Open 24 hours'),
+          ),
+          DropdownMenuItem(value: _HoursMode.closed, child: Text('Closed')),
+        ],
+        onChanged: _busy
+            ? null
+            : (mode) {
+                if (mode == null) return;
+                _updateHours(() => group.mode = mode);
+              },
+      ),
+      if (group.mode == _HoursMode.times) ...[
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            OutlinedButton.icon(
+              key: ValueKey('hours-open-${group.id}'),
+              onPressed: _busy ? null : () => _pickHours(group, opening: true),
+              icon: const Icon(Icons.schedule, size: 18),
+              label: Text(
+                group.opens == null
+                    ? 'Open time'
+                    : 'Open ${_timeText(group.opens!)}',
+              ),
+            ),
+            OutlinedButton.icon(
+              key: ValueKey('hours-close-${group.id}'),
+              onPressed: _busy ? null : () => _pickHours(group, opening: false),
+              icon: const Icon(Icons.schedule, size: 18),
+              label: Text(
+                group.closes == null
+                    ? 'Close time'
+                    : 'Close ${_timeText(group.closes!)}',
+              ),
+            ),
+          ],
+        ),
+        if (group.opens != null &&
+            group.closes != null &&
+            _minutes(group.closes!) < _minutes(group.opens!))
+          Text(
+            'Closing time is the next day.',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+      ],
+      const SizedBox(height: 12),
+      if (_hours.length > 1) const Divider(),
+    ],
+    Align(
+      alignment: Alignment.centerLeft,
+      child: OutlinedButton.icon(
+        key: const ValueKey('hours-add-group'),
+        onPressed:
+            _busy ||
+                _hours.length >= 7 ||
+                _hours.expand((group) => group.days).toSet().length == 7
+            ? null
+            : () => _updateHours(() => _hours.add(_HoursGroup(_nextHoursId++))),
+        icon: const Icon(Icons.add),
+        label: const Text('Add hours group'),
+      ),
+    ),
+    if (_hoursError != null)
+      Semantics(
+        liveRegion: true,
+        child: Text(
+          _hoursError!,
+          style: TextStyle(color: Theme.of(context).colorScheme.error),
+        ),
+      ),
+    const SizedBox(height: 8),
+  ];
 
   List<Widget> _generalFields() {
     switch (_step) {
@@ -463,28 +792,195 @@ class _ClientDetailsPageState extends State<ClientDetailsPage> {
     }
   }
 
+  List<String> get _activityValues => _activities
+      .map((entry) => entry.controller.text.trim())
+      .where((value) => value.isNotEmpty)
+      .toList();
+
   List<Widget> _reviewFields() => [
-    for (final entry in _labels.entries)
-      if (_value(entry.key).isNotEmpty)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(entry.value, style: Theme.of(context).textTheme.labelLarge),
-              const SizedBox(height: 4),
-              SelectableText(_value(entry.key)),
-            ],
-          ),
-        ),
-    const Divider(),
+    if (widget.generalMessage) ...[
+      _reviewSection(
+        title: 'Your contact details',
+        editStep: 0,
+        keys: const ['firstName', 'lastName', 'email'],
+      ),
+      _reviewSection(
+        title: 'Your message',
+        editStep: 2,
+        keys: const ['subject', 'message'],
+      ),
+    ] else ...[
+      _reviewSection(
+        title: 'Business and contact details',
+        editStep: 0,
+        keys: const [
+          'firstName',
+          'lastName',
+          'business',
+          'registration',
+          'address',
+          'email',
+          'phone',
+        ],
+      ),
+      _reviewSection(
+        title: 'Business activities and services',
+        editStep: 5,
+        hasAnswers: _activityValues.isNotEmpty,
+        extra: [
+          if (_activityValues.isEmpty)
+            _reviewValue('Not provided', optionalEmpty: true),
+          for (var i = 0; i < _activityValues.length; i++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Row(
+                key: ValueKey('review-activity-$i'),
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2, right: 10),
+                    child: Text(
+                      '${i + 1}.',
+                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                    ),
+                  ),
+                  Expanded(child: _reviewValue(_activityValues[i])),
+                ],
+              ),
+            ),
+        ],
+      ),
+      _reviewSection(
+        title: 'Operations and company',
+        editStep: 6,
+        keys: const ['areas', 'hours', 'description', 'language'],
+      ),
+      _reviewSection(
+        title: 'Website, brand and media',
+        editStep: 8,
+        keys: const ['domain', 'brand', 'media'],
+      ),
+    ],
     const SizedBox(height: 8),
     Text(
       widget.generalMessage
           ? 'Submitting sends your message to the website contact service. Do not include passwords, bank details or sensitive personal information.'
           : 'Submitting sends these answers to the website’s contact service for this project inquiry. Only include business contact and project information. Do not include passwords, bank details, private documents or sensitive personal information. You can copy your answers instead without submitting.',
+      style: Theme.of(context).textTheme.bodySmall,
     ),
   ];
+
+  Widget _reviewValue(String value, {bool optionalEmpty = false}) =>
+      SelectableText(
+        value,
+        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+          color: optionalEmpty
+              ? Theme.of(context).colorScheme.onSurfaceVariant
+              : null,
+          fontWeight: optionalEmpty ? FontWeight.w400 : FontWeight.w500,
+        ),
+      );
+
+  Widget _reviewSection({
+    required String title,
+    required int editStep,
+    List<String> keys = const [],
+    List<Widget> extra = const [],
+    bool? hasAnswers,
+  }) {
+    final theme = Theme.of(context);
+    final provided = hasAnswers ?? keys.any((key) => _value(key).isNotEmpty);
+    final checkColor = theme.brightness == Brightness.dark
+        ? const Color(0xFF75D9A2)
+        : const Color(0xFF147D46);
+    return Padding(
+      key: ValueKey('review-section-$editStep'),
+      padding: const EdgeInsets.only(bottom: 18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Tooltip(
+                message: provided ? 'Answers provided' : 'No answers provided',
+                child: Icon(
+                  provided
+                      ? Icons.check_circle_outline
+                      : Icons.remove_circle_outline,
+                  key: ValueKey('review-section-status-$editStep'),
+                  color: provided
+                      ? checkColor
+                      : theme.colorScheme.onSurfaceVariant,
+                  size: 21,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  title,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: theme.colorScheme.primary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              TextButton.icon(
+                onPressed: _busy ? null : () => _changeStep(editStep),
+                icon: const Icon(Icons.edit_outlined, size: 16),
+                label: const Text('Edit'),
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          for (final key in keys) _reviewRow(key),
+          ...extra,
+          const Divider(height: 24),
+        ],
+      ),
+    );
+  }
+
+  Widget _reviewRow(String key) {
+    final theme = Theme.of(context);
+    // Preserve a readable, already-validated phone format in the review.
+    // Submission/copy still use the normalized international number.
+    final value = key == 'phone' ? _answers[key]!.text.trim() : _value(key);
+    final empty = value.isEmpty;
+    final label = Text(
+      _labels[key]!,
+      style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700),
+    );
+    final answer = _reviewValue(
+      empty ? 'Not provided' : value,
+      optionalEmpty: empty,
+    );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxWidth >= 520) {
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(width: constraints.maxWidth * .38, child: label),
+                const SizedBox(width: 12),
+                Expanded(child: answer),
+              ],
+            );
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [label, const SizedBox(height: 3), answer],
+          );
+        },
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -553,7 +1049,7 @@ class _ClientDetailsPageState extends State<ClientDetailsPage> {
                         icon: const Icon(Icons.content_copy),
                         label: const Text('Copy answers'),
                       ),
-                      if (widget.onSendMessage != null)
+                      if (_showModeChoice)
                         TextButton(
                           onPressed: widget.onSendMessage,
                           child: Text(
@@ -606,8 +1102,15 @@ class _ClientDetailsPageState extends State<ClientDetailsPage> {
                     if (finalStep)
                       OutlinedButton.icon(
                         onPressed: _busy ? null : _copy,
-                        icon: const Icon(Icons.content_copy, size: 18),
+                        icon: const Icon(Icons.assignment_outlined, size: 20),
                         label: const Text('Copy answers'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: colors.primary,
+                          side: BorderSide(color: colors.primary),
+                          backgroundColor: colors.primaryContainer.withValues(
+                            alpha: .32,
+                          ),
+                        ),
                       ),
                     FilledButton.icon(
                       onPressed: _busy
@@ -637,7 +1140,7 @@ class _ClientDetailsPageState extends State<ClientDetailsPage> {
                             : 'Next',
                       ),
                     ),
-                    if (widget.onSendMessage != null)
+                    if (_showModeChoice)
                       OutlinedButton.icon(
                         onPressed: _busy ? null : widget.onSendMessage,
                         icon: const Icon(Icons.chat_bubble_outline, size: 18),
@@ -667,4 +1170,23 @@ class _ClientDetailsPageState extends State<ClientDetailsPage> {
       ),
     );
   }
+}
+
+class _ActivityEntry {
+  _ActivityEntry(this.id);
+
+  final int id;
+  final controller = TextEditingController();
+}
+
+enum _HoursMode { times, alwaysOpen, closed }
+
+class _HoursGroup {
+  _HoursGroup(this.id);
+
+  final int id;
+  final days = <int>{};
+  _HoursMode mode = _HoursMode.times;
+  TimeOfDay? opens;
+  TimeOfDay? closes;
 }
